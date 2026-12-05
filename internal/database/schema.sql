@@ -11,3 +11,12 @@ CREATE TABLE IF NOT EXISTS sessionsV1 (
     username TEXT NOT NULL REFERENCES usersV1(username),
     expires_at TIMESTAMPTZ NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS books (
+    id SERIAL PRIMARY KEY,
+    title TEXT NOT NULL,
+    author TEXT NOT NULL,
+    isbn TEXT,
+    book_type TEXT NOT NULL,
+    is_read BOOLEAN NOT NULL DEFAULT FALSE
+);
