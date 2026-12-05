@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS usersV1(
+    username TEXT NOT NULL UNIQUE,
+    firstname TEXT NOT NULL, 
+    lastname TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    is_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS sessionsV1 (
+    id TEXT PRIMARY KEY,
+    username TEXT NOT NULL REFERENCES usersV1(username),
+    expires_at TIMESTAMPTZ NOT NULL
+);

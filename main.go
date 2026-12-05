@@ -2,10 +2,11 @@ package main
 
 import (
 	"context"
-	"fmt"
+	"log"
+	"net/http"
 	"os"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/5ylviax/moldedbooks/internal/database"
 )
 
 type Book struct {
@@ -18,35 +19,34 @@ type Book struct {
 }
 
 func main() {
+
 	// Establishing a using a connection pool
+	ctx := context.Background()
 
-	dbpool, err := pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
+	db, err := database.New(ctx, os.Getenv("DATABASE_URL"))
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Unable to create connection pool: %v\n", err)
-		os.Exit(1)
-	}
-	defer dbpool.Close()
-
-	var greeting string
-	err = dbpool.QueryRow(context.Background(), "select 'Hello, world!'").Scan(&greeting)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "QueryRow failed: %v\n", err)
-		os.Exit(1)
+		log.Fatal(err)
 	}
 
-	fmt.Println(greeting)
-	// mux := http.NewServeMux()
+	defer db.Close()
 
-	// mux.HandleFunc("GET /api/books", getBooks)
-	// mux.HandleFunc("POST /api/books", addBooks)
+	if err := database.Migrate(ctx, db); err != nil {
+		log.Fatal(err)
+	}
 
-	// log.Fatal(http.ListenAndServe(":8080", nil))
+	log.Println("Database initialized successfully")
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /api/books", getBooks)
+	mux.HandleFunc("POST /api/books", addBooks)
+
+	log.Fatal(http.ListenAndServe(":8080", mux))
 }
 
-// func getBooks(w http.ResponseWriter, r *http.Request) {
+func getBooks(w http.ResponseWriter, r *http.Request) {
 
-// }
+}
 
-// func addBooks(w http.ResponseWriter, r *http.Request) {
+func addBooks(w http.ResponseWriter, r *http.Request) {
 
-// }
+}
