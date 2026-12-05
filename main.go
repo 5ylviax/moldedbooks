@@ -13,13 +13,9 @@ import (
 
 	"github.com/5ylviax/moldedbooks/internal/database"
 	"github.com/5ylviax/moldedbooks/internal/handlers"
-	repositories "github.com/5ylviax/moldedbooks/internal/respository"
+	"github.com/5ylviax/moldedbooks/internal/repository"
 	"github.com/5ylviax/moldedbooks/internal/services"
 )
-
-type App struct {
-	Books *handlers.BookHandler
-}
 
 func main() {
 
@@ -36,26 +32,32 @@ func main() {
 		log.Fatal(err)
 	}
 
-	log.Println("Database initialized successfully")
+	slog.Info("database initialized successfully")
 
 	// Initialize repositories
-	bookRepo := repositories.NewBookRepository(db)
-	bookService := services.NewBookService(bookRepo)
+	repos := repository.NewRepositories(db)
 
-	app := &App{
-		Books: handlers.NewBookHandler(bookService),
-	}
+	// Initialize services
+	bookService := services.NewBookService(repos.Books)
+
+	// Initialize handlers
+	h := handlers.NewHandlers(bookService)
 
 	mux := http.NewServeMux()
 
 	const v1 = "/api/v1"
 
-	mux.HandleFunc("GET "+v1+"/books", app.Books.GetBooks)
+	mux.HandleFunc("GET "+v1+"/books", h.Books.GetBooks)
 
-	log.Println("handler set up")
+	slog.Info("handlers initialized")
+
 	srv := &http.Server{
-		Addr:    ":8080",
-		Handler: mux,
+		Addr:              ":8080",
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -63,7 +65,7 @@ func main() {
 
 	log.Println("starting server goroutine...")
 	go func() {
-		slog.Info("starting server", "url", "http://"+srv.Addr)
+		slog.Info("starting server", "url", srv.Addr)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			slog.Error("server stopped", "err", err)
 			os.Exit(1)
